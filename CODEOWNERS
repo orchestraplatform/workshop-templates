@@ -1,0 +1,5 @@
+# Adding or changing a workshop template is "permission to run this image in our
+# cluster" (ADR-0007), so every change requires maintainer review. Replace the
+# team below with your org's maintainers team (or list individual @handles), and
+# enable branch protection on `main` requiring CODEOWNERS review — see README.
+* @orchestraplatform/maintainers

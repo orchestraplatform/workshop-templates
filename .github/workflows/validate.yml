@@ -1,0 +1,43 @@
+name: validate
+
+# Validates every workshop-template YAML against the schema owned by the
+# platform's orchestra-template-tools package (ADR-0007). The platform is the
+# single source of truth for the contract; this repo pins which version of it
+# to validate against via PLATFORM_REF below.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+env:
+  # Pin to a published platform release tag in production (e.g. v0.2.0) so the
+  # schema you validate against matches the platform that will fetch these
+  # templates. `main` tracks the latest contract (fine while bootstrapping).
+  PLATFORM_REF: main
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install the Orchestra template validator (pinned to the platform)
+        run: |
+          pip install "git+https://github.com/orchestraplatform/orchestraplatform.git@${PLATFORM_REF}#subdirectory=template-tools"
+
+      - name: Validate template files
+        run: orchestra-validate-templates .
+
+      - name: template.schema.json is in sync with the pinned platform
+        run: |
+          orchestra-validate-templates --print-schema > /tmp/schema.json
+          if ! diff -u template.schema.json /tmp/schema.json; then
+            echo "::error::template.schema.json is stale for platform ref '${PLATFORM_REF}'."
+            echo "Regenerate it: orchestra-validate-templates --print-schema > template.schema.json"
+            exit 1
+          fi
